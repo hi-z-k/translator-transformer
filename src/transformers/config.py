@@ -79,6 +79,14 @@ class Config:
     positional: str = "sinusoidal"
 
     # ------------------------------------------------------------------
+    # Ablations (one-factor experiments; every flag defaults to the full model)
+    # ------------------------------------------------------------------
+    use_cross_attention: bool = True
+    use_causal_mask: bool = True
+    use_padding_mask: bool = True
+    use_residual: bool = True
+
+    # ------------------------------------------------------------------
     # Training
     # ------------------------------------------------------------------
     seed: int = 0
