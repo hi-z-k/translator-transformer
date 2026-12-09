@@ -124,7 +124,7 @@ def with_specials(
 
     ``train_tokenizer`` already adds the specials, so this helper is
     idempotent.  It is useful for callers that bring an external tokenizer or
-    that pass raw ids to :func:`tmt.batching.shift_target`.
+    that pass raw ids to :func:`transformers.batching.shift_target`.
     """
 
     result = list(ids)

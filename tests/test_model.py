@@ -8,15 +8,15 @@ import pytest
 import torch
 from torch import nn
 
-from tmt.layers.attention import (
+from transformers.layers.attention import (
     MultiHeadAttention,
     apply_mask,
     attention_scores,
 )
-from tmt.layers.positional import NoPE, SinusoidalPE
-from tmt.masks import combine_masks, make_causal_mask, make_decoder_mask, make_padding_mask
-from tmt.model import build_model
-from tmt.registry import get_positional
+from transformers.layers.positional import NoPE, SinusoidalPE
+from transformers.masks import combine_masks, make_causal_mask, make_decoder_mask, make_padding_mask
+from transformers.model import build_model
+from transformers.registry import get_positional
 
 
 class DummyTokenizer:

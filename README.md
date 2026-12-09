@@ -1,12 +1,12 @@
 # Small Transformer (English -> French)
 
-This repository contains a small post-norm encoder-decoder Transformer for English-to-French translation (OPUS Books). The code lives in `src/tmt/`. The notebook shows the main ideas step by step and calls the repo code.
+This repository contains a small post-norm encoder-decoder Transformer for English-to-French translation (OPUS Books). The code lives in `src/transformers/`. The notebook shows the main ideas step by step and calls the repo code.
 
 ## What is in this repo
 
 - `SPEC.md` - project specification (data, model, experiments, rules).
 - `notebooks/main.ipynb` - main notebook (Kaggle/Colab). It explains attention, masks, shift, one training step, generation, and experiments.
-- `src/tmt/` - implementation code:
+- `src/transformers/` - implementation code:
   - `config.py` - `Config` dataclass (all settings).
   - `data.py` - load/dedup/split/filter data (`prepare_data`, `load_data`).
   - `tokenizer.py` - train/load BPE tokenizers (`train_tokenizers`, `encode`, `decode`).
@@ -23,8 +23,8 @@ This repository contains a small post-norm encoder-decoder Transformer for Engli
 - `docs/adr/` - architecture decisions.
 
 Planned by SPEC but may be added in later revisions:
-- `src/tmt/experiments.py` (`run_experiment` / experiment suite)
-- `src/tmt/viz.py` and optional `src/tmt/viz_manim.py`
+- `src/transformers/experiments.py` (`run_experiment` / experiment suite)
+- `src/transformers/viz.py` and optional `src/transformers/viz_manim.py`
 - `requirements.txt` (current dependencies are in `pyproject.toml`)
 
 ## Setup
@@ -62,7 +62,7 @@ The notebook is designed to be real and runnable:
 - Shows visible math/steps for attention, masks, shift, one training step, and generation.
 - Runs a small smoke training pass by default (fast).
 - Includes experiment/results/plot cells that use real outputs.
-- Does **not** fabricate experiment outputs. If `tmt.experiments` or `tmt.viz` is missing in the checked-out revision, those cells print a clear message and the next action.
+- Does **not** fabricate experiment outputs. If `transformers.experiments` or `transformers.viz` is missing in the checked-out revision, those cells print a clear message and the next action.
 
 ## Experiments (expected API)
 
@@ -90,4 +90,4 @@ Each config should run with 3 seeds and report mean/spread.
 
 ## Known current status
 
-This revision contains the core data/model/train/generate code and the notebook/README deliverables. `tmt.experiments` and `tmt.viz` may be missing depending on revision; the notebook includes clear placeholders and guards for those modules.
+This revision contains the core data/model/train/generate code and the notebook/README deliverables. `transformers.experiments` and `transformers.viz` may be missing depending on revision; the notebook includes clear placeholders and guards for those modules.

@@ -8,10 +8,10 @@ from dataclasses import replace
 import pytest
 import torch
 
-from tmt.batching import Batch, make_batch, make_batches, pad_sequences, shift_target
-from tmt.config import Config, EOS_ID, PAD_ID, SOS_ID, UNK_ID
-from tmt.data import load_candidates, load_data, normalize_text, prepare_data
-from tmt.tokenizer import encode, train_tokenizer, train_tokenizers, with_specials
+from transformers.batching import Batch, make_batch, make_batches, pad_sequences, shift_target
+from transformers.config import Config, EOS_ID, PAD_ID, SOS_ID, UNK_ID
+from transformers.data import load_candidates, load_data, normalize_text, prepare_data
+from transformers.tokenizer import encode, train_tokenizer, train_tokenizers, with_specials
 
 
 class FakeDataset:
@@ -312,7 +312,7 @@ def test_prepare_data_trains_tokenizers_on_train_only(monkeypatch):
         captured["train"] = list(train)
         return real_train_tokenizers(train, cfg)
 
-    monkeypatch.setattr("tmt.data.train_tokenizers", spy)
+    monkeypatch.setattr("transformers.data.train_tokenizers", spy)
     data = prepare_data(cfg, dataset=FakeDataset(rows))
 
     # The tokenizer saw the training candidates, never the held-out split.

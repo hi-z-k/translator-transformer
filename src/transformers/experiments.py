@@ -1,4 +1,4 @@
-"""Run controlled one-factor experiments over :class:`tmt.config.Config`.
+"""Run controlled one-factor experiments over :class:`transformers.config.Config`.
 
 The suite in ``SPEC.md`` has four configurations:
 
@@ -15,9 +15,9 @@ Every experiment is run over several seeds.  Each run gets its own directory
 with checkpoints and a JSON record, so a result can be inspected or compared
 without re-reading a log::
 
-    from tmt.config import Config
-    from tmt.data import prepare_data
-    from tmt.experiments import run_experiment, run_suite
+    from transformers.config import Config
+    from transformers.data import prepare_data
+    from transformers.experiments import run_experiment, run_suite
 
     cfg = Config()
     data = prepare_data(cfg)

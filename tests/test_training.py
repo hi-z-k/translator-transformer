@@ -4,10 +4,10 @@ from types import SimpleNamespace
 import torch
 from torch import nn
 
-from tmt.evaluate import token_accuracy
-from tmt.generate import translate
-from tmt.model import build_model
-from tmt.train import train_model, training_step
+from transformers.evaluate import token_accuracy
+from transformers.generate import translate
+from transformers.model import build_model
+from transformers.train import train_model, training_step
 
 
 class TinySeq2Seq(nn.Module):
