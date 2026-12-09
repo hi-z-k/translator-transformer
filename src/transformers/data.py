@@ -152,20 +152,16 @@ def _iter_raw_rows(cfg: Config, dataset: Any | None) -> Iterator[Any]:
         return
 
     # Imported lazily so unit tests and offline use do not need ``datasets``.
-    from datasets import load_dataset
+    # Read the published Parquet directly. The datasets package imports the
+    # separate Hugging Face transformers library, which shares our package name.
+    import pyarrow.parquet as parquet
+    from huggingface_hub import hf_hub_download
 
-    stream = load_dataset(
-        cfg.dataset_name,
-        cfg.dataset_config,
-        split=cfg.dataset_split,
-        streaming=True,
-    )
-    # A streaming shuffle gives a better sample than taking the first book.
-    try:
-        stream = stream.shuffle(seed=cfg.split_seed, buffer_size=cfg.stream_shuffle_buffer)
-    except (AttributeError, TypeError):  # pragma: no cover - dataset version fallback
-        pass
-    yield from stream
+    filename = f"{cfg.dataset_config}/{cfg.dataset_split}-00000-of-00001.parquet"
+    path = hf_hub_download(repo_id=cfg.dataset_name, filename=filename, repo_type="dataset")
+    rows = parquet.read_table(path).to_pylist()
+    random.Random(cfg.split_seed).shuffle(rows)
+    yield from rows
 
 
 # ----------------------------------------------------------------------
