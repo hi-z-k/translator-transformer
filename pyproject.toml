@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tmt"
+version = "0.1.0"
+description = "Small post-norm Transformer for English-to-French translation"
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "tokenizers",
+    "datasets",
+    "numpy",
+    "matplotlib",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tmt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
