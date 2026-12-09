@@ -20,9 +20,10 @@ from typing import Any
 import torch
 from torch import nn
 
-from transformers.layers.blocks import DecoderBlock, EncoderBlock
-from transformers.layers.positional import SinusoidalPE
-from transformers.masks import make_decoder_mask, make_padding_mask
+from transformers.layers.decoder_block import DecoderBlock
+from transformers.layers.encoder_block import EncoderBlock
+from transformers.layers.sinusoidal import SinusoidalPE
+from transformers.masks import make_padding_mask
 
 
 class Transformer(nn.Module):
@@ -41,6 +42,10 @@ class Transformer(nn.Module):
         max_len: int = 512,
         positional: nn.Module | None = None,
         pad_id: int = 0,
+        use_cross_attention: bool = True,
+        use_causal_mask: bool = True,
+        use_padding_mask: bool = True,
+        use_residual: bool = True,
     ) -> None:
         super().__init__()
         if d_model % n_heads != 0:
@@ -57,12 +62,25 @@ class Transformer(nn.Module):
             positional = SinusoidalPE(d_model, max_len)
         self.positional = positional
 
+        self.use_cross_attention = use_cross_attention
+        self.use_causal_mask = use_causal_mask
+        self.use_padding_mask = use_padding_mask
+        self.use_residual = use_residual
+
         self.encoder_layers = nn.ModuleList(
-            EncoderBlock(d_model, n_heads, d_ff, dropout)
+            EncoderBlock(d_model, n_heads, d_ff, dropout, use_residual=use_residual)
             for _ in range(n_encoder_layers)
         )
         self.decoder_layers = nn.ModuleList(
-            DecoderBlock(d_model, n_heads, d_ff, dropout)
+            DecoderBlock(
+                d_model,
+                n_heads,
+                d_ff,
+                dropout,
+                use_cross_attention=use_cross_attention,
+                use_causal_mask=use_causal_mask,
+                use_residual=use_residual,
+            )
             for _ in range(n_decoder_layers)
         )
         self.final_norm = nn.LayerNorm(d_model)
@@ -72,20 +90,44 @@ class Transformer(nn.Module):
     def _embed(self, ids: torch.Tensor, table: nn.Embedding) -> torch.Tensor:
         return self.positional(self.embed_dropout(table(ids) * self.scale))
 
+    def _src_mask(self, src: torch.Tensor) -> torch.Tensor | None:
+        """Padding mask for the source; ``None`` when padding is not masked."""
+        if not self.use_padding_mask:
+            return None
+        return make_padding_mask(src, self.pad_id)
+
+    def _target_mask(self, target: torch.Tensor) -> torch.Tensor | None:
+        """Padding mask for the decoder target keys; ``None`` when not masked."""
+        if not self.use_padding_mask:
+            return None
+        return make_padding_mask(target, self.pad_id).unsqueeze(1)
+
+    def _cross_mask(self, memory_mask: torch.Tensor | None) -> torch.Tensor | None:
+        """Source mask for cross attention; disabled when cross attention is off."""
+        if not self.use_cross_attention or not self.use_padding_mask:
+            return None
+        return memory_mask
+
     def encode(self, src: torch.Tensor):
         """Return ``(memory, src_mask)`` for the source ids."""
-        src_mask = make_padding_mask(src, self.pad_id)
+        src_mask = self._src_mask(src)
         x = self._embed(src, self.src_embed)
         for layer in self.encoder_layers:
             x = layer(x, src_mask)
         return x, src_mask
 
-    def decode(self, target: torch.Tensor, memory: torch.Tensor, memory_mask: torch.Tensor):
+    def decode(
+        self,
+        target: torch.Tensor,
+        memory: torch.Tensor,
+        memory_mask: torch.Tensor | None,
+    ):
         """Return logits for ``target`` given encoder ``memory`` and its mask."""
-        target_mask = make_decoder_mask(target, self.pad_id)
+        target_mask = self._target_mask(target)
+        cross_mask = self._cross_mask(memory_mask)
         x = self._embed(target, self.tgt_embed)
         for layer in self.decoder_layers:
-            x = layer(x, memory, target_mask, memory_mask)
+            x = layer(x, memory, target_mask, cross_mask)
         return self.output_layer(self.final_norm(x))
 
     # -- full pass --------------------------------------------------------
@@ -95,7 +137,7 @@ class Transformer(nn.Module):
         decoder_input: torch.Tensor,
         return_attention: bool = False,
     ):
-        src_mask = make_padding_mask(src, self.pad_id)
+        src_mask = self._src_mask(src)
         x_enc = self._embed(src, self.src_embed)
         encoder_attention: list[torch.Tensor] = []
         for layer in self.encoder_layers:
@@ -106,18 +148,20 @@ class Transformer(nn.Module):
                 x_enc = layer(x_enc, src_mask)
         memory = x_enc
 
-        target_mask = make_decoder_mask(decoder_input, self.pad_id)
+        target_mask = self._target_mask(decoder_input)
         x = self._embed(decoder_input, self.tgt_embed)
 
         decoder_attention: list[torch.Tensor] = []
         cross_attention: list[torch.Tensor] = []
+
+        cross_mask = self._cross_mask(src_mask)
 
         for layer in self.decoder_layers:
             result = layer(
                 x,
                 memory,
                 target_mask,
-                src_mask,
+                cross_mask,
                 return_attention=return_attention,
             )
             if return_attention:
@@ -160,6 +204,15 @@ def build_model(cfg: Any, src_tok: Any, tgt_tok: Any) -> Transformer:
     if pad_id is None:
         pad_id = int(_get(cfg, ("pad_id",), 0))
 
+    use_cross_attention = bool(
+        _get(cfg, ("use_cross_attention", "cross_attention", "cross"), True)
+    )
+    use_causal_mask = bool(_get(cfg, ("use_causal_mask", "causal_mask", "use_causal"), True))
+    use_padding_mask = bool(
+        _get(cfg, ("use_padding_mask", "padding_mask", "use_padding", "padding"), True)
+    )
+    use_residual = bool(_get(cfg, ("use_residual", "residual"), True))
+
     return Transformer(
         src_vocab_size=_vocab_size(src_tok),
         tgt_vocab_size=_vocab_size(tgt_tok),
@@ -172,6 +225,10 @@ def build_model(cfg: Any, src_tok: Any, tgt_tok: Any) -> Transformer:
         max_len=max_len,
         positional=positional,
         pad_id=pad_id,
+        use_cross_attention=use_cross_attention,
+        use_causal_mask=use_causal_mask,
+        use_padding_mask=use_padding_mask,
+        use_residual=use_residual,
     )
 
 
