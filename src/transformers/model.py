@@ -20,9 +20,9 @@ from typing import Any
 import torch
 from torch import nn
 
-from tmt.layers.blocks import DecoderBlock, EncoderBlock
-from tmt.layers.positional import SinusoidalPE
-from tmt.masks import make_decoder_mask, make_padding_mask
+from transformers.layers.blocks import DecoderBlock, EncoderBlock
+from transformers.layers.positional import SinusoidalPE
+from transformers.masks import make_decoder_mask, make_padding_mask
 
 
 class Transformer(nn.Module):
@@ -206,7 +206,7 @@ def _token_id(tok: Any, names: tuple[str, ...], default: int | None) -> int | No
 
 
 def _build_positional(name: str, d_model: int, max_len: int) -> nn.Module:
-    from tmt import registry  # local import keeps registry imports lazy
+    from transformers import registry  # local import keeps registry imports lazy
 
     cls = registry.get_positional(name)
     return cls(d_model, max_len)

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from torch import nn
 
-from tmt.layers.attention import MultiHeadAttention
-from tmt.layers.ffn import FFN
+from transformers.layers.attention import MultiHeadAttention
+from transformers.layers.ffn import FFN
 
 
 class EncoderBlock(nn.Module):

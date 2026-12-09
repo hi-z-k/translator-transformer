@@ -6,10 +6,10 @@ that name in the config.  No experiment has to edit model code.
 
 from __future__ import annotations
 
-from tmt.layers.attention import MultiHeadAttention
-from tmt.layers.blocks import DecoderBlock, EncoderBlock
-from tmt.layers.ffn import FFN
-from tmt.layers.positional import NoPE, SinusoidalPE
+from transformers.layers.attention import MultiHeadAttention
+from transformers.layers.blocks import DecoderBlock, EncoderBlock
+from transformers.layers.ffn import FFN
+from transformers.layers.positional import NoPE, SinusoidalPE
 
 POSITIONAL = {
     "sinusoidal": SinusoidalPE,
